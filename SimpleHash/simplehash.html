@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Blockchain Simulator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f9;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        #blockchain-display {
+            margin-top: 20px;
+        }
+        .block {
+            border: 2px solid #007bff;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            background-color: #eaf6ff;
+            transition: transform 0.3s ease;
+        }
+        .block-header {
+            font-weight: bold;
+            color: #0056b3;
+            margin-bottom: 5px;
+            border-bottom: 1px dashed #007bff;
+            padding-bottom: 5px;
+        }
+        .hash-value {
+            font-family: monospace;
+            word-break: break-all;
+            color: #28a745; /* Green for current Hash */
+        }
+        .prev-hash-value {
+            font-family: monospace;
+            word-break: break-all;
+            color: #dc3545; /* Red for previous Hash */
+        }
+        label, input, button {
+            margin-bottom: 10px;
+        }
+        input[type="text"] {
+            width: 70%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div>
+            <label for="dataInput">Enter Random Texts:</label>
+        </div>
+        <div>
+            <input type="text" id="dataInput" placeholder="Some random text">
+            <button onclick="addBlockFromInput()">Add New Block</button>
+
+        <div id="blockchain-display">
+            <h2>Current Chain:</h2>
+        </div>
+    </div>
+
+    <script>
+        function calculateHash(index, previousHash, timestamp, data) {
+            const dataToHash = index + previousHash + timestamp + JSON.stringify(data);
+            
+            let hash = 0;
+            for (let i = 0; i < dataToHash.length; i++) {
+                const char = dataToHash.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash |= 0;
+            }
+            return "HASH-" + Math.abs(hash).toString(16);
+        }
+
+        class Block {
+            constructor(index, data, previousHash = '') {
+                this.index = index;
+                this.timestamp = new Date().getTime();
+                this.data = data;
+                this.previousHash = previousHash;
+                this.hash = this.calculateHash();
+            }
+            calculateHash() {
+                return calculateHash(this.index, this.previousHash, this.timestamp, this.data);
+            }
+        }
+
+        class Blockchain {
+            constructor() {
+                this.chain = [];
+            }
+            getLatestBlock() {
+                if (this.chain.length > 0) {
+                    return this.chain[this.chain.length - 1];
+                }
+                return null;
+            }
+            addBlock(newBlock) {
+                if (this.chain.length === 0) {
+                    newBlock.previousHash = '00000000';
+                } else {
+                    newBlock.previousHash = this.getLatestBlock().hash;
+                }
+                newBlock.hash = newBlock.calculateHash(); 
+                this.chain.push(newBlock);
+            }
+        }
+
+        let simpleCoin = new Blockchain();
+
+        function displayBlockchain() {
+            const display = document.getElementById('blockchain-display');
+            display.innerHTML = '<h2>Current Chain:</h2>';
+
+            simpleCoin.chain.forEach(block => {
+                const blockDiv = document.createElement('div');
+                blockDiv.className = 'block';
+                blockDiv.innerHTML = `
+                    <div class="block-header">Block Index: ${block.index}</div>
+                    <p><strong>Timestamp:</strong> ${new Date(block.timestamp).toLocaleString()}</p>
+                    <p><strong>Data:</strong> ${block.data}</p>
+                    <p><strong>Previous Hash:</strong> <span class="prev-hash-value">${block.previousHash}</span></p>
+                    <p><strong>Hash:</strong> <span class="hash-value">${block.hash}</span></p>
+                `;
+                display.appendChild(blockDiv);
+            });
+        }
+
+        function addBlockFromInput() {
+            const dataInput = document.getElementById('dataInput');
+            const data = dataInput.value.trim();
+
+            if (data) {
+                let newIndex;
+                if (simpleCoin.chain.length === 0) {
+                    newIndex = 0;
+                } else {
+                    newIndex = simpleCoin.getLatestBlock().index + 1;
+                }
+                const newBlock = new Block(newIndex, data);
+                simpleCoin.addBlock(newBlock);
+                
+                dataInput.value = '';
+                displayBlockchain();
+            } else {
+                alert("Please enter some data for the block.");
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            displayBlockchain();
+        });
+
+    </script>
+</body>
+</html>
